@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bull Call Spread Calculator</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen p-4 sm:p-6 md:p-8">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <!-- Header -->
+    <header class="border-b border-slate-800 pb-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Bull Call Spread Calculator
+          </h1>
+          <p class="text-sm text-slate-400 mt-1">
+            Configure your stock price, long/short call strikes, and premiums to analyze expiration risk, reward, and payoff scenarios.
+          </p>
+        </div>
+        <span class="inline-flex items-center self-start sm:self-center px-3 py-1 rounded-full text-xs font-medium bg-sky-500/10 text-sky-400 border border-sky-500/20">
+          Debit Vertical Spread
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Top Grid: Inputs & Summary/Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left Column: Trade Parameters (5 cols on lg) -->
+      <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-sky-400 border-b border-slate-800 pb-3 mb-5 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center text-xs font-bold">1</span>
+            Trade Parameters
+          </h2>
+
+          <!-- Error Message Box (replaces alert) -->
+          <div id="errorBox" class="hidden mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-200 text-sm"></div>
+
+          <div class="space-y-4">
+            <!-- Ticker & Current Price -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="ticker" class="block text-xs font-medium text-slate-400 mb-1.5">Ticker Symbol</label>
+                <input
+                  type="text"
+                  id="ticker"
+                  value="NVDA"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white uppercase focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+              <div>
+                <label for="currentPrice" class="block text-xs font-medium text-slate-400 mb-1.5">Current Stock Price ($)</label>
+                <input
+                  type="number"
+                  id="currentPrice"
+                  value="150"
+                  step="0.01"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Buy Lower Call -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="buyStrike" class="block text-xs font-medium text-slate-400 mb-1.5">Buy Lower Call Strike ($)</label>
+                <input
+                  type="number"
+                  id="buyStrike"
+                  value="150"
+                  step="0.5"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+              <div>
+                <label for="buyPremium" class="block text-xs font-medium text-slate-400 mb-1.5">Buy Call Premium Paid ($)</label>
+                <input
+                  type="number"
+                  id="buyPremium"
+                  value="7.20"
+                  step="0.01"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Sell Higher Call -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="sellStrike" class="block text-xs font-medium text-slate-400 mb-1.5">Sell Higher Call Strike ($)</label>
+                <input
+                  type="number"
+                  id="sellStrike"
+                  value="165"
+                  step="0.5"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+              <div>
+                <label for="sellPremium" class="block text-xs font-medium text-slate-400 mb-1.5">Sell Call Premium Received ($)</label>
+                <input
+                  type="number"
+                  id="sellPremium"
+                  value="2.20"
+                  step="0.01"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Contracts & Step Size -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="contracts" class="block text-xs font-medium text-slate-400 mb-1.5">Contracts (1 = 100 sh)</label>
+                <input
+                  type="number"
+                  id="contracts"
+                  value="1"
+                  min="1"
+                  step="1"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+              <div>
+                <label for="stepSize" class="block text-xs font-medium text-slate-400 mb-1.5">Table Price Step ($)</label>
+                <input
+                  type="number"
+                  id="stepSize"
+                  value="5"
+                  min="0.5"
+                  step="0.5"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 transition"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 mt-6 pt-4 border-t border-slate-800">
+          <button
+            id="calcBtn"
+            type="button"
+            class="flex-1 bg-sky-400 hover:bg-sky-300 active:scale-[0.99] text-slate-950 font-semibold text-sm py-3 px-4 rounded-xl transition cursor-pointer shadow-lg shadow-sky-500/10"
+          >
+            Calculate Payoff
+          </button>
+          <button
+            id="resetBtn"
+            type="button"
+            class="flex-1 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 font-semibold text-sm py-3 px-4 rounded-xl border border-slate-700 transition cursor-pointer"
+          >
+            Reset NVDA Example
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Metrics & Live SVG Payoff Diagram (7 cols on lg) -->
+      <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-sky-400 border-b border-slate-800 pb-3 mb-5 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center text-xs font-bold">2</span>
+            Risk, Reward &amp; Expiration Diagram
+          </h2>
+
+          <!-- 4 Metric Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Net Debit (Max Loss)</div>
+              <div id="maxLossOut" class="text-xl sm:text-2xl font-bold text-rose-400 mt-1">-$500.00</div>
+              <div id="debitPerShareOut" class="text-xs text-slate-500 mt-0.5">$5.00 debit / share</div>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Max Profit</div>
+              <div id="maxProfitOut" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">+$1,000.00</div>
+              <div id="profitPerShareOut" class="text-xs text-slate-500 mt-0.5">$10.00 max gain / share</div>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Breakeven at Expiration</div>
+              <div id="breakevenOut" class="text-xl sm:text-2xl font-bold text-amber-400 mt-1">$155.00</div>
+              <div id="beMoveOut" class="text-xs text-slate-500 mt-0.5">+3.33% from current price</div>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Return on Risk &amp; Width</div>
+              <div id="rorOut" class="text-xl sm:text-2xl font-bold text-white mt-1">200.0%</div>
+              <div id="widthOut" class="text-xs text-slate-500 mt-0.5">$15.00 spread width</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live SVG Payoff Chart -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 sm:p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2 px-1">
+            <span>Expiration Profit / Loss Curve</span>
+            <span class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Breakeven</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> P&amp;L</span>
+            </span>
+          </div>
+          <svg id="payoffChart" viewBox="0 0 560 210" class="w-full h-48 sm:h-52 block overflow-visible"></svg>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Section: Expiration Payoff Possibilities Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3 mb-4">
+        <h2 id="tableHeading" class="text-base font-semibold text-sky-400 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center text-xs font-bold">3</span>
+          Expiration Payoff Possibilities (NVDA — 1 Contract)
+        </h2>
+        <span class="text-xs text-slate-400">Includes key strike &amp; breakeven inflection levels automatically</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="py-3 px-4 font-semibold">Stock Price at Exp.</th>
+              <th class="py-3 px-4 font-semibold text-right">Move vs Now</th>
+              <th class="py-3 px-4 font-semibold text-right">Long Call Value</th>
+              <th class="py-3 px-4 font-semibold text-right">Short Call Value</th>
+              <th class="py-3 px-4 font-semibold text-right">Spread Value</th>
+              <th class="py-3 px-4 font-semibold text-right">Net Profit / Loss</th>
+              <th class="py-3 px-4 font-semibold">Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="payoffBody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Format unsigned currency value
+    function fmtMoney(val) {
+      const sign = val < 0 ? "-" : "";
+      return sign + "$" + Math.abs(val).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Format signed currency value (+ / -)
+    function fmtSignedMoney(val) {
+      if (Math.abs(val) < 0.005) return "$0.00";
+      return (val > 0 ? "+" : "-") + "$" + Math.abs(val).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Reset inputs back to default NVDA ($150) Bull Call Spread example
+    function resetNVDA() {
+      document.getElementById("ticker").value = "NVDA";
+      document.getElementById("currentPrice").value = "150";
+      document.getElementById("buyStrike").value = "150";
+      document.getElementById("buyPremium").value = "7.20";
+      document.getElementById("sellStrike").value = "165";
+      document.getElementById("sellPremium").value = "2.20";
+      document.getElementById("contracts").value = "1";
+      document.getElementById("stepSize").value = "5";
+      calculate();
+    }
+
+    // Main calculation and rendering routine
+    function calculate() {
+      try {
+        const ticker = (document.getElementById("ticker").value || "STOCK").toUpperCase().trim();
+        const currentPrice = parseFloat(document.getElementById("currentPrice").value);
+        const buyStrike = parseFloat(document.getElementById("buyStrike").value);
+        const buyPremium = parseFloat(document.getElementById("buyPremium").value);
+        const sellStrike = parseFloat(document.getElementById("sellStrike").value);
+        const sellPremium = parseFloat(document.getElementById("sellPremium").value);
+        const contracts = parseInt(document.getElementById("contracts").value, 10);
+        const stepSize = parseFloat(document.getElementById("stepSize").value);
+
+        const errorBox = document.getElementById("errorBox");
+        errorBox.classList.add("hidden");
+        errorBox.textContent = "";
+
+        // Validate numeric inputs
+        if ([currentPrice, buyStrike, buyPremium, sellStrike, sellPremium, contracts, stepSize].some(v => isNaN(v))) {
+          errorBox.textContent = "Please fill in all numeric fields with valid numbers.";
+          errorBox.classList.remove("hidden");
+          return;
+        }
+
+        if (currentPrice <= 0 || buyStrike <= 0 || sellStrike <= 0 || contracts < 1 || stepSize <= 0) {
+          errorBox.textContent = "Prices, strikes, contracts, and step size must be greater than zero.";
+          errorBox.classList.remove("hidden");
+          return;
+        }
+
+        if (sellStrike <= buyStrike) {
+          errorBox.textContent = "In a Bull Call Spread, the Sell Higher Call Strike must be greater than the Buy Lower Call Strike.";
+          errorBox.classList.remove("hidden");
+          return;
+        }
+
+        const multiplier = contracts * 100;
+        const netDebitPerShare = buyPremium - sellPremium;
+        const spreadWidth = sellStrike - buyStrike;
+        const maxGainPerShare = spreadWidth - netDebitPerShare;
+        const maxLoss = netDebitPerShare * multiplier;
+        const maxProfit = maxGainPerShare * multiplier;
+        const breakeven = buyStrike + netDebitPerShare;
+        const bePctMove = ((breakeven - currentPrice) / currentPrice) * 100;
+        const ror = netDebitPerShare > 0 ? (maxGainPerShare / netDebitPerShare) * 100 : 0;
+
+        // Update Summary Cards
+        document.getElementById("maxLossOut").textContent = fmtSignedMoney(-maxLoss);
+        document.getElementById("debitPerShareOut").textContent = `${fmtMoney(netDebitPerShare)} net debit / share`;
+
+        document.getElementById("maxProfitOut").textContent = fmtSignedMoney(maxProfit);
+        document.getElementById("profitPerShareOut").textContent = `${fmtMoney(maxGainPerShare)} max gain / share`;
+
+        document.getElementById("breakevenOut").textContent = fmtMoney(breakeven);
+        document.getElementById("beMoveOut").textContent = `${bePctMove >= 0 ? "+" : ""}${bePctMove.toFixed(2)}% from current price`;
+
+        document.getElementById("rorOut").textContent = netDebitPerShare > 0 ? `${ror.toFixed(1)}%` : "N/A (Credit)";
+        document.getElementById("widthOut").textContent = `${fmtMoney(spreadWidth)} spread width`;
+
+        document.getElementById("tableHeading").innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center text-xs font-bold">3</span>
+          Expiration Payoff Possibilities (${ticker} — ${contracts} Contract${contracts > 1 ? "s" : ""})
+        `;
+
+        // Build scenario price rows (regular steps + key inflection points)
+        const lowBound = Math.max(0, Math.floor((Math.min(currentPrice, buyStrike) - stepSize * 2) / stepSize) * stepSize);
+        const highBound = Math.ceil((Math.max(currentPrice, sellStrike) + stepSize * 2) / stepSize) * stepSize;
+
+        const priceSet = new Set([
+          Number(currentPrice.toFixed(2)),
+          Number(buyStrike.toFixed(2)),
+          Number(breakeven.toFixed(2)),
+          Number(sellStrike.toFixed(2))
+        ]);
+
+        for (let p = lowBound; p <= highBound + 0.0001; p += stepSize) {
+          priceSet.add(Number(p.toFixed(2)));
+        }
+
+        const prices = Array.from(priceSet).sort((a, b) => a - b);
+        const tbody = document.getElementById("payoffBody");
+        tbody.innerHTML = "";
+
+        prices.forEach(price => {
+          const longCallVal = Math.max(0, price - buyStrike);
+          const shortCallVal = -Math.max(0, price - sellStrike);
+          const spreadVal = longCallVal + shortCallVal;
+          const netPnL = (spreadVal - netDebitPerShare) * multiplier;
+          const pctMove = ((price - currentPrice) / currentPrice) * 100;
+
+          const isBE = Math.abs(price - breakeven) < 0.01;
+          const isNow = Math.abs(price - currentPrice) < 0.01;
+
+          // Build Outcome Badges
+          let badgesHtml = "";
+          if (isBE) {
+            badgesHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Breakeven</span>`;
+          } else if (price <= buyStrike) {
+            badgesHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Max Loss</span>`;
+          } else if (price >= sellStrike) {
+            badgesHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Max Profit (Capped)</span>`;
+          } else if (netPnL > 0) {
+            badgesHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Partial Profit</span>`;
+          } else {
+            badgesHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Partial Loss</span>`;
+          }
+
+          if (isNow) {
+            badgesHtml += ` <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 ml-1">Current Price</span>`;
+          }
+
+          const pnlColor = Math.abs(netPnL) < 0.01
+            ? "text-amber-400"
+            : netPnL > 0
+            ? "text-emerald-400"
+            : "text-rose-400";
+
+          const rowBg = isBE
+            ? "bg-amber-500/10"
+            : isNow
+            ? "bg-sky-500/10"
+            : "hover:bg-slate-800/50";
+
+          const tr = document.createElement("tr");
+          tr.className = `${rowBg} transition-colors`;
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-semibold text-white whitespace-nowrap">${fmtMoney(price)}</td>
+            <td class="py-3 px-4 text-right text-slate-400 whitespace-nowrap">${pctMove >= 0 ? "+" : ""}${pctMove.toFixed(1)}%</td>
+            <td class="py-3 px-4 text-right text-slate-300 whitespace-nowrap">${fmtMoney(longCallVal)}</td>
+            <td class="py-3 px-4 text-right text-slate-300 whitespace-nowrap">${fmtSignedMoney(shortCallVal)}</td>
+            <td class="py-3 px-4 text-right text-slate-200 font-medium whitespace-nowrap">${fmtMoney(spreadVal)}</td>
+            <td class="py-3 px-4 text-right font-bold ${pnlColor} whitespace-nowrap">${fmtSignedMoney(netPnL)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${badgesHtml}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        drawChart(prices, buyStrike, sellStrike, breakeven, netDebitPerShare, multiplier, maxLoss, maxProfit, currentPrice);
+      } catch (err) {
+        console.error("Calculation error:", err);
+      }
+    }
+
+    // Draw interactive SVG expiration payoff graph
+    function drawChart(prices, buyStrike, sellStrike, breakeven, netDebit, multiplier, maxLoss, maxProfit, currentPrice) {
+      const svg = document.getElementById("payoffChart");
+      const W = 560, H = 210, padL = 62, padR = 24, padT = 22, padB = 32;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const minP = prices[0];
+      const maxP = prices[prices.length - 1];
+      const rawMinY = Math.min(-maxLoss, maxProfit, 0);
+      const rawMaxY = Math.max(-maxLoss, maxProfit, 0);
+      const ySpan = (rawMaxY - rawMinY) || 100;
+      const minY = rawMinY - ySpan * 0.15;
+      const maxY = rawMaxY + ySpan * 0.15;
+
+      const xScale = p => padL + ((p - minP) / (maxP - minP || 1)) * plotW;
+      const yScale = v => padT + ((maxY - v) / (maxY - minY || 1)) * plotH;
+
+      const zeroY = yScale(0);
+
+      // Construct piecewise linear payoff vertices
+      const keyPoints = [minP, buyStrike, breakeven, sellStrike, maxP]
+        .filter(p => p >= minP && p <= maxP)
+        .sort((a, b) => a - b);
+
+      const polylinePts = keyPoints
+        .map(p => {
+          const val = Math.max(0, p - buyStrike) - Math.max(0, p - sellStrike) - netDebit;
+          return `${xScale(p).toFixed(1)},${yScale(val * multiplier).toFixed(1)}`;
+        })
+        .join(" ");
+
+      const beX = xScale(breakeven);
+      const buyX = xScale(buyStrike);
+      const sellX = xScale(sellStrike);
+      const nowX = xScale(currentPrice);
+
+      const maxProfitLabel = `${maxProfit >= 0 ? "+" : "-"}$${Math.abs(Math.round(maxProfit)).toLocaleString()}`;
+      const maxLossLabel = `${-maxLoss >= 0 ? "+" : "-"}$${Math.abs(Math.round(maxLoss)).toLocaleString()}`;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="pnlLineGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f43f5e" />
+            <stop offset="${Math.max(0, Math.min(100, ((breakeven - minP) / (maxP - minP || 1)) * 100)).toFixed(1)}%" stop-color="#fbbf24" />
+            <stop offset="100%" stop-color="#34d399" />
+          </linearGradient>
+        </defs>
+
+        <!-- Horizontal Zero Line -->
+        <line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,4" />
+        <text x="${padL - 8}" y="${zeroY + 4}" fill="#94a3b8" font-size="11" font-family="Inter, sans-serif" text-anchor="end">$0</text>
+
+        <!-- Max Profit & Max Loss Reference Lines & Labels -->
+        <line x1="${padL}" y1="${yScale(maxProfit)}" x2="${W - padR}" y2="${yScale(maxProfit)}" stroke="#1e293b" stroke-width="1" />
+        <text x="${padL - 8}" y="${yScale(maxProfit) + 4}" fill="#34d399" font-size="11" font-weight="600" font-family="Inter, sans-serif" text-anchor="end">${maxProfitLabel}</text>
+
+        <line x1="${padL}" y1="${yScale(-maxLoss)}" x2="${W - padR}" y2="${yScale(-maxLoss)}" stroke="#1e293b" stroke-width="1" />
+        <text x="${padL - 8}" y="${yScale(-maxLoss) + 4}" fill="#fb7185" font-size="11" font-weight="600" font-family="Inter, sans-serif" text-anchor="end">${maxLossLabel}</text>
+
+        <!-- Vertical Guides for Strikes & Current Price -->
+        <line x1="${buyX}" y1="${padT}" x2="${buyX}" y2="${H - padB}" stroke="#334155" stroke-width="1" stroke-dasharray="2,3" />
+        <line x1="${sellX}" y1="${padT}" x2="${sellX}" y2="${H - padB}" stroke="#334155" stroke-width="1" stroke-dasharray="2,3" />
+        ${currentPrice >= minP && currentPrice <= maxP ? `<line x1="${nowX}" y1="${padT}" x2="${nowX}" y2="${H - padB}" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.5" />` : ""}
+
+        <!-- Main Payoff Polyline -->
+        <polyline fill="none" stroke="url(#pnlLineGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" points="${polylinePts}" />
+
+        <!-- Strike Vertices -->
+        <circle cx="${buyX}" cy="${yScale(-maxLoss)}" r="3.5" fill="#94a3b8" />
+        <circle cx="${sellX}" cy="${yScale(maxProfit)}" r="3.5" fill="#94a3b8" />
+
+        <!-- Breakeven Dot & Callout -->
+        ${breakeven >= minP && breakeven <= maxP ? `
+          <circle cx="${beX}" cy="${zeroY}" r="5.5" fill="#fbbf24" stroke="#0f172a" stroke-width="2" />
+          <text x="${beX}" y="${zeroY - 10}" fill="#fbbf24" font-size="11" font-weight="600" font-family="Inter, sans-serif" text-anchor="middle">BE $${breakeven.toFixed(2)}</text>
+        ` : ""}
+
+        <!-- X-Axis Strike Labels -->
+        <text x="${buyX}" y="${H - 10}" fill="#94a3b8" font-size="11" font-family="Inter, sans-serif" text-anchor="middle">Buy $${buyStrike}</text>
+        <text x="${sellX}" y="${H - 10}" fill="#94a3b8" font-size="11" font-family="Inter, sans-serif" text-anchor="middle">Sell $${sellStrike}</text>
+      `;
+    }
+
+    // Attach event listeners and run initial calculation
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("calcBtn").addEventListener("click", calculate);
+      document.getElementById("resetBtn").addEventListener("click", resetNVDA);
+
+      // Recalculate live as user edits inputs
+      const inputs = document.querySelectorAll("input");
+      inputs.forEach(input => {
+        input.addEventListener("input", calculate);
+      });
+
+      calculate();
+    });
+  </script>
+</body>
+</html>
